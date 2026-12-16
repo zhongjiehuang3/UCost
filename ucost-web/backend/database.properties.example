@@ -1,0 +1,17 @@
+# Install privately at /etc/ucost/database.properties. Never commit live credentials.
+user=ucost_app
+password=REPLACE_ON_SERVER
+url=jdbc:mysql://127.0.0.1:3306/ucost_app?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&connectTimeout=5000&socketTimeout=10000
+# Required to display an identity; use exactly 1 or 2 for the corresponding server.
+server.id=
+# Exact trusted HTTPS origins separated by commas; no paths or wildcard.
+public.origins=https://ucost.zhongjiehuang.com
+# Node 1 owns all current users, snapshots and save-operation receipts.
+# Node 2 must use passive; its stateful /api/ routes are privately proxied to node 1.
+coordinator.mode=active
+# Production must require a private gate returning HTTP 204 only when BOTH nodes,
+# BOTH MySQL/Tomcat services and coordinator recovery state are ready.
+cluster.health.required=true
+cluster.health.url=
+# Same private >=32-character Bearer token used by the node agent; never expose in Nginx public responses.
+cluster.health.token=

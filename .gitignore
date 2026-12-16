@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+**/node_modules/
+**/target/
+**/build/
+*.pem
+.env
+.env.*
+!*.example

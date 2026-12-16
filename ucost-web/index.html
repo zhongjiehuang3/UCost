@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>UCost · Manufacturing cost workspace</title>
+<meta name="description" content="UCost manufacturing cost workspace, with local calculation and data review.">
+<link rel="icon" href="ucost-icon.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=session-consent-20261204"></head><body>
+<div class="app">
+  <span id="serverIdentity" class="server-identity" role="status" aria-live="polite">Connecting to server</span>
+  <aside class="sidebar">
+    <div class="brand"><img class="brand-icon" src="ucost-icon.png" alt=""><div><strong><span class="brand-ai">UCost</span></strong><small>MANUFACTURING / BETA</small></div></div>
+    <div class="sidebar-sub"><span>Manufacturing cost workspace</span></div>
+    <nav id="nav" aria-label="Workflow steps"></nav>
+    <div class="sidebar-bottom"><div class="safe-icon">◈</div><div><strong><span>Calculated in your browser</span></strong><small><span>Data stays here until you choose to upload</span></small></div></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="topbar-left"><span class="crumb"><span>Workspace</span></span><span class="crumb-sep">/</span><span id="crumbActive">Accounting setup</span></div><div class="toolbar"><span class="pill"><span>● Local calculation engine</span></span><span id="accountLabel" class="account-label" aria-live="polite">Not signed in</span><time id="sessionClock" class="session-clock" hidden></time><button class="btn soft" id="accountButton">Sign in / register</button><button class="btn soft" id="cloudSave" disabled><span>Save to cloud</span></button><button class="btn soft" id="cloudCheck" disabled>Check previous save</button><button class="btn soft" id="cloudLoad" disabled><span>Load from cloud</span></button><button class="btn soft" id="saveDraft"><span>Save local draft</span></button><button class="btn soft" id="loadDraft"><span>Load local draft</span></button><button class="btn soft" id="exportJson"><span>Export JSON</span></button><label class="btn soft file-btn" for="importJson"><span>Import JSON</span></label><input id="importJson" class="sr-only" type="file" accept=".json,application/json"/><button class="btn dark" id="loadDemo"><span>Load demo data</span></button></div></header>
+    <p id="requestProgress" role="status" aria-live="polite" class="cluster-failure hidden"></p>
+    <div id="clusterFailure" class="cluster-failure hidden" role="alert"><span>The server is unavailable. Please wait for recovery.</span></div>
+    <div id="replicationWarning" class="cluster-failure hidden" role="status"><span>Running in degraded single-node mode. New writes currently have only one copy.</span></div>
+    <main class="main">
+      <div class="headblock"><div class="eyebrow">MANUFACTURING COST INTELLIGENCE <span>·</span> V0.2 BETA</div><div class="headrow"><div><h1 id="pageTitle">Accounting setup</h1><p id="pageDesc">Configure the scope and basis to match your company&#x27;s actual costing method.</p></div><div id="globalStatus" class="status"></div></div></div>
+      <div class="layout"><section class="content">
+        <section id="step-setup" class="step"></section>
+        <section id="step-products" class="step hidden"></section>
+        <section id="step-materials" class="step hidden"></section>
+        <section id="step-labor" class="step hidden"></section>
+        <section id="step-overheads" class="step hidden"></section>
+        <section id="step-report" class="step hidden"></section>
+        <div class="step-footer"><button id="prevStep" class="btn soft"><span>← Previous</span></button><button id="nextStep" class="btn primary"><span>Next →</span></button></div>
+      </section><aside class="assistant-panel"><div class="guide-header"><div class="guide-logo">✦</div><div><strong><span>Cost-data review assistant</span></strong><small><span>Rule based · Missing data is never guessed</span></small></div></div><div id="guideContent"></div><div class="guide-footer"><button class="btn guide-btn" id="guideNext"><span>Next item ›</span></button><button class="btn soft" id="guideGo"><span>Complete input</span></button></div></aside></div>
+      <footer class="footer"><span>UCost · Prototype (not an ERP, audit or financial close system)</span> <span><span>Reference: Enterprise Product Cost Accounting System (Trial) and Accounting Standard for Business Enterprises No. 1 — Inventories</span></span><button type="button" class="cookie-settings-link" id="cookieSettings"><span>Cookie settings</span></button></footer>
+    </main>
+  </div>
+</div>
+<section id="cookieNotice" class="cookie-notice hidden" role="region" aria-labelledby="cookieTitle" aria-describedby="cookieDescription">
+  <h2 id="cookieTitle"><span>Cookie settings</span></h2><p id="cookieDescription"><span>Necessary cookies support sign-in and cloud saving. You can let this browser remember your preferences. UCost uses no analytics or advertising cookies.</span></p>
+  <div class="cookie-actions">
+    <button id="cookiesNecessary" class="btn primary" type="button"><span>Necessary only</span></button>
+    <button id="cookiesAll" class="btn primary" type="button"><span>Accept all</span></button>
+    <button id="cookiesCustomize" class="btn soft" type="button" aria-expanded="false" aria-controls="cookieCategories"><span>Customize</span></button>
+  </div>
+  <fieldset id="cookieCategories" hidden><legend><span>Cookie categories</span></legend>
+    <div class="cookie-category"><div><strong><span>Necessary cookies</span></strong><p><span>Keep sign-in, security checks and cloud saving working.</span></p></div><small><span>Always on</span></small></div>
+    <label class="cookie-category" id="cookiePreferences" hidden><span><strong><span>Optional preferences</span></strong><span class="cookie-description"><span>Remember your chosen interface language in this browser.</span></span></span><input id="optionalCookies" type="checkbox"></label>
+    <div class="cookie-actions"><button id="cookiesSave" class="btn primary" type="button"><span>Save settings</span></button><button id="cookiesLocal" class="btn soft" type="button"><span>Continue locally without cookies</span></button></div>
+  </fieldset>
+  <p id="cookieMessage" role="status" aria-live="polite"></p>
+</section>
+<dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
+  <div class="dialog-head"><div><h2 id="accountTitle"><span>Sign in / register</span></h2><p id="accountHint"><span>Sign in to save or load your own cloud data manually.</span></p></div><button type="button" class="btn soft" id="accountClose" aria-label="Close">✕</button></div>
+  <form id="accountForm" class="account-form">
+    <label><span>Username</span><input id="accountUsername" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" placeholder="3–32 English letters, digits, or . _ -"></label>
+    <label><span>Password</span><input id="accountPassword" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="At least 12 characters"></label>
+    <label id="confirmPasswordLabel" class="hidden"><span>Confirm password</span><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+    <div class="account-actions"><button type="submit" class="btn primary"><span>Sign in</span></button><button type="button" id="registerButton" class="btn soft">Create account</button></div>
+    <p class="account-note"><span>Keep your password safe. This version has no email verification or self-service password recovery.</span></p>
+  </form>
+  <div id="accountSignedIn" class="hidden"><p id="signedInAs"></p><p id="sessionDetail" class="session-detail" hidden></p><button class="btn soft" id="passwordButton"><span>Change password</span></button> <button class="btn danger" id="logoutButton"><span>Sign out</span></button></div>
+  <form id="passwordForm" class="account-form hidden"><label><span>Current password</span><input id="oldPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128"></label><label><span>New password</span><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><button class="btn primary" type="submit"><span>Confirm change</span></button></form>
+  <p id="accountMessage" role="status" aria-live="polite"></p>
+  <button id="checkPendingAccount" type="button" class="hidden"><span>Query previous request</span></button>
+</dialog>
+<script src="i18n.js?v=session-consent-20261204"></script><script src="server-identity.js?v=english-20261204"></script><script src="cloud-operations.js"></script><script src="auth-operations.js"></script><script src="product-links.js?v=product-links-20261114"></script><script src="engine.js?v=product-links-20261114"></script><script src="request-deadline.js"></script><script src="app.js?v=session-consent-20261204"></script>
+</body></html>
