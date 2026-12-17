@@ -1,5 +1,7 @@
 # UCost product links and reused product codes
 
+[English](product-links.md) · [简体中文](product-links.zh-CN.md)
+
 ## What changes
 
 UCost now associates a product or batch with material, labour and direct-expense rows through an immutable `productRef`, not through its visible product code. The visible code remains a user-entered business label. Editing that code keeps the product's existing linked rows; temporarily typing the same code as another product cannot redirect them. Duplicate visible codes still cause the existing calculation validation to fail until corrected.

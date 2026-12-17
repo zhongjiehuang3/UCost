@@ -1,5 +1,7 @@
 # UCost Web Application
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 This is the maintained UCost web application. It calculates manufacturing costs in the browser. Tomcat and a separate MySQL database provide accounts and cloud saves.
 
 - `index.html`, `app.js`, `engine.js` and `style.css` provide the interface and costing engine.

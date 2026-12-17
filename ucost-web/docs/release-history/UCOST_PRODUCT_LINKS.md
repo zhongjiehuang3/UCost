@@ -1,3 +1,5 @@
+[English](UCOST_PRODUCT_LINKS.md) · [简体中文](UCOST_PRODUCT_LINKS.zh-CN.md)
+
 > Historical release record. Paths beginning `OneDrive root/` are relative to the `Zhongjie_Huang_s_Database` folder in OneDrive. Verify current settings and recovery material before acting on historical details.
 
 # UCost product links and reused product codes

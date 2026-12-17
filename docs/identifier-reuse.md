@@ -1,5 +1,7 @@
 # UCost identifier reuse: current scope and audit
 
+[English](identifier-reuse.md) · [简体中文](identifier-reuse.zh-CN.md)
+
 ## Decision
 
 `users.id` is the sole independent database business integer with an existing guarded reuse implementation. The source audit found **no additional independent numeric business-table ID suitable for a new allocator**. Do not introduce a new schema migration, account-deletion endpoint, extra service, or an integer replacement for UUIDs just to expand the count of recycled identifiers.

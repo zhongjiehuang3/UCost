@@ -1,5 +1,7 @@
 # Bounded data transaction rollback recovery
 
+[English](TRANSACTION_RETRY.md) · [简体中文](TRANSACTION_RETRY.zh-CN.md)
+
 GET /api/data and POST /api/data may make at most two complete database attempts. A second attempt is allowed only after an exact MySQL whole-transaction rollback error observed at the physical SQL/commit boundary: vendor 1213 with SQLState 40001, or vendor 3101 with SQLState 40000. The retry starts only if the first attempt failed within five seconds and the response is uncommitted. Five seconds is a retry-initiation budget, not a whole-request/second-attempt timeout; existing JDBC/network deadlines still apply.
 
 The failed connection is rolled back and closed before retry. Suppressed cleanup errors, chained SQL exceptions, an already committed response, or a second failure prevent another attempt. Each attempt opens a new physical connection and obtains/binds a fresh replication permit, executes the existing schema/global-guard checks, and revalidates the original session version/generation. Save operation ID, payload/hash and expected revision remain unchanged. Concurrent revision advancement returns the existing CAS conflict; it never adopts the newer revision or overwrites another writer.

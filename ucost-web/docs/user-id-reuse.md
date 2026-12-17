@@ -1,5 +1,7 @@
 # UCost user-ID reuse
 
+[English](user-id-reuse.md) · [简体中文](user-id-reuse.zh-CN.md)
+
 The optional single-database allocator is disabled unless the protected runtime configuration explicitly sets `db.userIdReuse.enabled=true`. The setting is rejected for other deployment modes. It does not add an account-delete API, renumber current rows, reset MySQL AUTO_INCREMENT, change user-entered product/batch identifiers, or recycle operation UUIDs.
 
 A production registration reaches `ReplicatedTransaction` first and updates the common atomic guard in the same transaction. With reuse enabled, the allocator requires that exact active, single-database guard on the current thread. It verifies the visible users foreign-key metadata and a single-column unique generation index, then scans the union of occupied positive IDs from `users`, `snapshots` and `ucost_operations`; the smallest unused positive Java-long value is inserted explicitly. Current child references are never ignored even if a previous administrator created an orphan by disabling foreign-key checks. The new account receives its own UUID generation. Existing optimistic revision, identity checks, operation UUIDs and retained authentication receipts remain in place.

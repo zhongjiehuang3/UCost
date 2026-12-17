@@ -1,5 +1,7 @@
 # UCost
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 UCost is a manufacturing cost accounting workspace. The maintained web application, tests and deployment instructions are in `ucost-web/`. Builds produce `ucost-web/target/ucost.war`.
 
 Run `sh ucost-web/scripts/build.sh` from the project root to verify the costing formulas, frontend and Java backend and build the WAR. The build requires Java 21, Maven and Node.js. Set `UCOST_MAVEN` and `UCOST_NODE` to use particular executables.

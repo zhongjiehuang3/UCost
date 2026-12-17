@@ -1,5 +1,7 @@
 # UCost Manufacturing Cost Accounting
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 The project package was assembled on 1 December 2026. UCost is the English product name. The U comes from the original Chinese brand, Youcheng. The development codename was CostPilot AI.
 
 ## Project purpose
