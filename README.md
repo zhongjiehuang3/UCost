@@ -4,7 +4,17 @@
 
 UCost is a manufacturing cost accounting workspace. The maintained web application, tests and deployment instructions are in `ucost-web/`. Builds produce `ucost-web/target/ucost.war`.
 
-Run `sh ucost-web/scripts/build.sh` from the project root to verify the costing formulas, frontend and Java backend and build the WAR. The build requires Java 21, Maven and Node.js. Set `UCOST_MAVEN` and `UCOST_NODE` to use particular executables.
+## Local use and build
+
+Open [`ucost-web/index.html`](ucost-web/index.html) in a browser to try the costing engine. Sign-in, cloud saves and cookie management require a configured backend.
+
+Use JDK 21, Maven 3.9 and Node.js. Run the build from the repository root.
+
+```sh
+sh ucost-web/scripts/build.sh
+```
+
+The script checks the costing formulas, frontend and Java backend and builds the WAR. Set `JAVA_HOME`, `UCOST_MAVEN` and `UCOST_NODE` to select the tools.
 
 The build options, database architecture, identity fields and upgrade instructions are in the [web application README](ucost-web/README.md). Current cloud server details are in the local OneDrive folder under `Linux_Server_*/README.md`.
 

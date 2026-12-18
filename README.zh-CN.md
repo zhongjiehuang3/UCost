@@ -4,7 +4,17 @@
 
 UCost 是制造业成本核算工作区。当前维护的网页应用、测试与部署说明都在 `ucost-web/`。构建产物为 `ucost-web/target/ucost.war`。
 
-在项目根目录运行 `sh ucost-web/scripts/build.sh`，核验成本计算公式、前端和 Java 后端并构建 WAR。需要 Java 21、Maven 和 Node.js。可用 `UCOST_MAVEN` 和 `UCOST_NODE` 指定可执行文件。
+## 本地使用和构建
+
+在浏览器中打开 [`ucost-web/index.html`](ucost-web/index.html) 即可试算制造成本。登录、云端保存和 Cookie 管理需要配置后端。
+
+使用 JDK 21、Maven 3.9 和 Node.js，在仓库根目录运行以下命令。
+
+```sh
+sh ucost-web/scripts/build.sh
+```
+
+脚本依次检查计算公式、前端和 Java 后端，并生成 WAR。可通过 `JAVA_HOME`、`UCOST_MAVEN` 和 `UCOST_NODE` 指定工具。
 
 [网页应用说明](ucost-web/README.zh-CN.md)介绍构建选项、数据库结构、身份字段和升级步骤。云服务器的当前状态记录在本机 OneDrive 的 `Linux_Server_*/README.md` 中。
 

@@ -2,6 +2,5 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-These records describe historical releases; see the parent `docs` folder for the current project documentation.
-
-- [Product links and reused product codes](UCOST_PRODUCT_LINKS.md)
+- [Product links in version `v1`](ucost-product-links.md) covers rollback compatibility and historical testing.
+- The [current product guide](../product-links.md) explains imports, code reuse and pending saves.

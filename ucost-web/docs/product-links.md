@@ -1,29 +1,31 @@
-# UCost product links and reused product codes
+# Product links and code reuse
 
 [English](product-links.md) · [简体中文](product-links.zh-CN.md)
 
-## What changes
+UCost links material, labour and direct-expense rows to a product or batch through an immutable `productRef`. The visible product code is an editable business label. A code change preserves existing links. Duplicate visible codes still block calculation until corrected.
 
-UCost now associates a product or batch with material, labour and direct-expense rows through an immutable `productRef`, not through its visible product code. The visible code remains a user-entered business label. Editing that code keeps the product's existing linked rows; temporarily typing the same code as another product cannot redirect them. Duplicate visible codes still cause the existing calculation validation to fail until corrected.
+## Resolve unlinked rows
 
-Deleting a product preserves its detail rows, their original visible product code and their original reference. Those rows become unlinked and the costing report is blocked until the user explicitly assigns them to an existing product or otherwise resolves them. Creating another product with the same visible code gives the new object a fresh reference and does not automatically attach the deleted product's rows. Review the unlinked rows in each of materials, labour and direct expenses and select the intended product. Cost pools retain their existing cost-centre and allocation rules.
+Deleting a product leaves each detail row with its original code and reference. A replacement product receives a new reference even if its code is identical. To restore the costing report, review unlinked rows in materials, labour and direct expenses. Assign each row to the intended product or resolve it explicitly. Cost pools keep their existing cost-centre and allocation rules.
 
-## Existing data and exchange files
+## Import and export
 
-A complete legacy JSON workspace loaded from the cloud, a local draft or a JSON import is upgraded **in memory** on first load. Rows whose original code, after trimming whitespace, matches exactly one product continue to be associated with that product. Missing or ambiguous matches are left unlinked for review. This upgrade is not written to the cloud or local draft until the user explicitly saves. Inspect the resulting associations, then save or export a backup as appropriate. The migration cannot infer a correct historical association if old data was already incorrectly re-associated by a previously reused code; review those cases manually. If an external process removes both the version marker and every reference from a v1 file, it becomes indistinguishable from a legacy file; the original identities and associations cannot be proven from that altered file alone.
+| Input | How UCost handles the links |
+| --- | --- |
+| Legacy complete JSON from the cloud, a local draft or an import | On first load, UCost upgrades the data in memory. A trimmed code must match exactly one product. Missing and ambiguous matches remain unlinked. |
+| Legacy product CSV without references | Imported products receive new identities. Existing detail rows retain their previous references and become unlinked if their products are missing. |
+| Legacy material, labour or direct-expense CSV without references | All imported rows require explicit assignment, even when the visible code matches. |
+| Current complete JSON and CSV exports | Valid imports preserve references, including orphan references. Invalid or mixed versions are rejected and the current workspace stays in place. |
 
-New complete JSON and new CSV exports include product references. Re-importing valid new-format data preserves those references, including orphan references, and invalid or mixed-version inputs are rejected instead of silently replacing the current workspace. If a legacy products CSV has no references, its imported products are treated as new objects; existing detail rows are retained as unlinked when their old product identities are no longer present. A legacy material, labour or direct-expense CSV without references imports its rows as unlinked, even when a visible code matches: choose the product explicitly for each row. This avoids guessing. New-format CSVs can preserve the original relationship through their references; make sure all relevant files and their intended associations are reviewed before saving.
+Inspect the associations across all files before saving. An in-memory upgrade reaches the cloud or draft only after an explicit save. Export a backup when appropriate.
 
-## Cloud saves and existing browser tabs
+A legacy file cannot reveal which product an earlier code reuse should have linked to. Review those cases manually. Removing the version marker and every reference from a `v1` file makes it indistinguishable from legacy data. The altered file cannot establish the original identities.
 
-Cloud saves still use the existing revision check and original operation ID. If a save result is uncertain, check the original operation before making another change; a timeout does not prove rollback. A stale revision is rejected and must be reconciled against the cloud copy. Existing older-format pending operations are checked using their original ID; only an explicit not-started upgrade response permits retiring that pending request and submitting the reviewed current data as a new save. Existing receipts remain queryable.
+## Save and recover
 
-Before refreshing an already open older UCost tab, export any unsaved work. Reload the page to obtain the current app, engine and product-link scripts, then import or review the saved work. A previously open old tab cannot be forced to apply the new association rules to its offline calculations. The server rejects newly attempted legacy-format snapshot writes under the current release, while retaining the result lookup for earlier operations. Neither browser refresh nor a new cache-busting URL can repair an incorrect association already stored in older data.
+- Cloud saves use the original operation ID and revision. If the response is lost, query the original operation before editing again. A timeout leaves the outcome uncertain. Reconcile a stale revision against the cloud copy.
+- Keep an older pending operation until its result is known. Only an explicit upgrade response indicating that the operation never started permits retiring that request and submitting reviewed data as a new save. Existing receipts remain queryable.
+- Product references count toward the 2 MiB API request limit. A rejected save leaves the changes unsaved.
+- Before refreshing an old tab, export unsaved work. Reload the app, engine and product-link scripts, then review or import the saved work. An old tab retains its offline calculation rules. The server rejects new legacy snapshot writes. Refreshing the page or changing a cache key cannot correct an existing association.
 
-The existing 2 MiB API request-body limit remains in place; product-reference fields add some bytes to a snapshot. If a workspace exceeds the limit, the application must report the rejection rather than claim a save. No new database table, service, background coordinator or replacement of the existing account and transaction safeguards is required.
-
-## Rollback and verification boundary
-
-Do not blindly roll back to an older WAR after saving v1 product-link data. Older code may ignore the references and calculate by visible product code, silently associating the wrong rows. Before any rollback, preserve a current verified backup and review an explicit compatibility or data-migration plan; retain operation receipts and reconcile unknown saves. An isolated database restore is not by itself a test that the older UI understands the new association format.
-
-The local candidate was checked with deterministic engine and JavaScript tests and headless browser tests for deletion, code reuse, explicit reassociation, rename, JSON/draft round trips and legacy CSV behavior. A separate browser test used a simulated HTTP cloud service for revision conflict and save/load behavior; it is not a claim of production data or provider testing. Refer to the actual deployment and validation receipts for release status.
+Before rolling back, check the [release compatibility and verification record](release-history/ucost-product-links.md).

@@ -1,7 +1,6 @@
-# UCost 发行历史
+# UCost 发布历史
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-这些记录说明了历史性的释放； 查看父母 `docs` 当前项目文档的文件夹。
-
-- [产品链接和重用产品代码](UCOST_PRODUCT_LINKS.zh-CN.md)
+- [`v1` 版产品关联记录](ucost-product-links.zh-CN.md)说明回滚兼容性和历史验证范围。
+- [当前产品关联指南](../product-links.zh-CN.md)说明文件导入、代码复用和待保存操作的处理方式。

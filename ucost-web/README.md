@@ -2,11 +2,12 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-This is the maintained UCost web application. It calculates manufacturing costs in the browser. Tomcat and a separate MySQL database provide accounts and cloud saves.
+This is the maintained UCost web application. It calculates manufacturing costs in the browser. Tomcat and MySQL provide accounts and cloud saves.
 
 - `index.html`, `app.js`, `engine.js` and `style.css` provide the interface and costing engine.
 - `backend/` contains the server code and database schema. Full backups and restores use the reviewed single-database tools.
-- `tests/` and `test_engine.js` cover the costing logic, accounts and interface.
+- `backend/test/` contains the Java tests that Maven runs.
+- `test_engine.js` and `test_*.cjs` cover the costing engine and frontend. The `tests/` directory holds standalone browser, API and session checks.
 - `scripts/build.sh` produces the deployment package at `target/ucost.war`.
 - Current deployment, backup and recovery instructions are in the local OneDrive folder under `Linux_Server_*/README.md`.
 
@@ -24,7 +25,7 @@ The default tests use isolated in-process databases and simulated browser enviro
 
 ## Deployment configuration
 
-Use `backend/database.properties.example` as the configuration template. The current private server configuration is stored in `/var/lib/codex-validation/app-config/ucost.properties`. Set `url` to the application's data source, `public.origins` to a comma-separated list of exact HTTPS origins and `server.id` to the deployed server's assigned number. The interface shows that the server is unavailable when it cannot confirm its number. The sessionless public `GET /api/server` endpoint returns only the server number and disables caching.
+Use [`backend/database.properties.example`](backend/database.properties.example) as the configuration template. The current private server configuration is stored in `/var/lib/codex-validation/app-config/ucost.properties`. Set `url` to the application's data source, `public.origins` to a comma-separated list of exact HTTPS origins and `server.id` to the deployed server's assigned number. The interface shows that the server is unavailable when it cannot confirm its number. The sessionless public `GET /api/server` endpoint returns only the server number and disables caching.
 
 ## Architecture, compatibility and operation identity
 
@@ -50,8 +51,8 @@ The application validates the schema on startup. Database endpoints return HTTP 
 
 ## Concurrent transaction rollback recovery
 
-Data reads and saves retain the original request identity and may retry one explicitly proven whole-database rollback. Unknown or postcommit outcomes are never automatically retried. Reconcile an uncertain commit using the original operation ID.
+Data reads and saves retain the original request identity and may [retry once](docs/transaction-retry.md) after a proven full transaction rollback. Unknown or postcommit outcomes are never automatically retried. Reconcile an uncertain commit using the original operation ID.
 
 ## Product code reuse and retained details
 
-See [safe product associations](docs/product-links.md) before importing old workspaces or rolling back this release. Product codes remain editable; stable references prevent deleted products' detail rows from attaching to a different product with the same code. Export unsaved data before refreshing an older tab.
+See [safe product associations](docs/product-links.md) before importing old workspaces or rolling back this release. Product codes remain editable. Stable references prevent deleted products' detail rows from attaching to a different product with the same code. Export unsaved data before refreshing an older tab.
