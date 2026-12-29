@@ -215,7 +215,7 @@ let currentUser=null, currentUserRef=null, csrfToken=null, cloudRevision=null, c
 const CLUSTER_FAILURE='The server is unavailable. Please wait for recovery.';
 function clusterState(ready){clusterReady=ready;$('clusterFailure').classList.toggle('hidden',ready);$('cloudSave').disabled=!ready||!currentUser||cloudWorking;$('cloudLoad').disabled=!ready||!currentUser||cloudWorking;$('cloudCheck').disabled=!currentUser||cloudWorking;document.querySelectorAll('#accountForm button,#passwordForm button,#passwordButton').forEach(button=>{button.disabled=!ready||!csrfToken||cloudWorking;});}
 function showReplication(mode){if(mode==='dual'||mode==='single')$('replicationWarning').classList.toggle('hidden',mode!=='single');}
-async function refreshClusterHealth(){try{const response=await fetch('api/cluster-health',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)});const result=await response.json();clusterState(response.ok&&result.status==='ready');showReplication(result.replicationMode);}catch{clusterState(false);}}
+async function refreshClusterHealth(){try{const response=await fetch('api/cluster-health',{cache:'no-store',credentials: 'same-origin',signal:AbortSignal.timeout(5000)});const result=await response.json();clusterState(response.ok&&result.status==='ready');showReplication(result.replicationMode);}catch{clusterState(false);}}
 const networkMessages = {
   sending: 'Sending request…',
   waiting: 'Still waiting for the server. Please wait before submitting again.',
