@@ -19,7 +19,21 @@ Rebuild and redeploy the WAR to make source changes live. Verify the local sourc
 
 ## Build and verification
 
-Run `sh scripts/build.sh` with JDK 21 or later, Maven 3.9 and Node.js. The build targets Java 21, pins dependency and plugin versions and produces the fixed path `target/ucost.war`. Set `UCOST_NODE` and `UCOST_MAVEN` to select executables and `JAVA_HOME` to select the JDK.
+From `ucost-web/`, run the build with JDK 21 or later, Maven 3.9 and Node.js.
+
+```sh
+sh scripts/build.sh
+```
+
+To check each stage separately with the default executables, run the same commands as [`scripts/build.sh`](scripts/build.sh).
+
+```sh
+node test_engine.js
+node --test test_*.cjs
+mvn --batch-mode verify
+```
+
+The build targets Java 21, pins dependency and plugin versions and produces the fixed path `target/ucost.war`. Set `UCOST_NODE` and `UCOST_MAVEN` to select executables and `JAVA_HOME` to select the JDK.
 
 The default tests use isolated in-process databases and simulated browser environments. Use a dedicated isolated deployment for cloud tests.
 

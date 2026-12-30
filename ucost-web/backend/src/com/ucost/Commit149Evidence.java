@@ -18,6 +18,9 @@ final class Commit149Evidence {
     }
 
     static String category(SQLException failure, String stage) {
-        return matches(failure, stage) ? "HA_ERR_LOCK_DEADLOCK_149" : "UNCLASSIFIED";
+        if (matches(failure, stage)) {
+            return "HA_ERR_LOCK_DEADLOCK_149";
+        }
+        return "UNCLASSIFIED";
     }
 }

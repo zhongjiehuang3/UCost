@@ -305,7 +305,10 @@ final class ReplicatedTransaction implements InvocationHandler {
                         if (f.getName().equals("isWrapperFor")) return false;
                         try {
                             Object result = f.invoke(m, a);
-                            return result instanceof ResultSet r ? wrapRows(r, null) : result;
+                            if (result instanceof ResultSet r) {
+                                return wrapRows(r, null);
+                            }
+                            return result;
                         } catch (InvocationTargetException e) {
                             throw e.getCause();
                         }
@@ -373,7 +376,10 @@ final class ReplicatedTransaction implements InvocationHandler {
                             if (m.getName().equals("getStatement")) {
                                 if (statement != null) return statement;
                                 Statement original = r.getStatement();
-                                return original == null ? null : wrapStatement(original);
+                                if (original == null) {
+                                    return null;
+                                }
+                                return wrapStatement(original);
                             }
                             if (m.getName().equals("unwrap"))
                                 throw new SQLException("Unwrap prohibited");

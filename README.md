@@ -8,21 +8,25 @@ UCost is a manufacturing cost accounting workspace. The maintained web applicati
 
 Open [`ucost-web/index.html`](ucost-web/index.html) in a browser to try the costing engine. Sign-in, cloud saves and cookie management require a configured backend.
 
-Use JDK 21, Maven 3.9 and Node.js. Run the build from the repository root.
+### Build and test
+
+Use JDK 21, Maven 3.9 and Node.js. From the repository root, run the [build script](ucost-web/scripts/build.sh).
 
 ```sh
 sh ucost-web/scripts/build.sh
 ```
 
-The script checks the costing formulas, frontend and Java backend and builds the WAR. Set `JAVA_HOME`, `UCOST_MAVEN` and `UCOST_NODE` to select the tools.
+The script runs the costing engine checks, the Node.js frontend tests and Maven verification in order. A successful build produces the WAR. Set `JAVA_HOME`, `UCOST_MAVEN` and `UCOST_NODE` to select the tools.
 
-The build options, database architecture, identity fields and upgrade instructions are in the [web application README](ucost-web/README.md). Current cloud server details are in the local OneDrive folder under `Linux_Server_*/README.md`.
+### Configuration and project files
+
+The [web application README](ucost-web/README.md) covers build options, database architecture, identity fields and upgrades. Current cloud server details are in the local OneDrive folder under `Linux_Server_*/README.md`.
 
 The [project package guide](05_Project_Documentation/README.md) describes the manufacturing data templates, the V2 offline prototype and the preview and brand assets. Live connection settings and credentials are managed outside the project directory.
 
 ## Identifier reuse
 
-See [identifier reuse policy](docs/identifier-reuse.md) for the current safe numeric-ID scope, transaction and generation requirements, and identifiers that must not be recycled.
+See the [identifier reuse policy](docs/identifier-reuse.md) for the current safe numeric-ID scope, transaction and generation requirements, and identifiers that must not be recycled.
 
 ## Product code reuse and retained details
 

@@ -138,7 +138,10 @@ public final class ApiServlet extends HttpServlet {
     }
 
     private Connection rawConnection() throws SQLException {
-        return connections == null ? configuration.openConnection() : connections.open();
+        if (connections == null) {
+            return configuration.openConnection();
+        }
+        return connections.open();
     }
 
     private synchronized boolean recoverSchema() {
@@ -285,7 +288,10 @@ public final class ApiServlet extends HttpServlet {
     }
 
     private static Long uid(HttpSession session) {
-        return session == null ? null : (Long) session.getAttribute("uid");
+        if (session == null) {
+            return null;
+        }
+        return (Long) session.getAttribute("uid");
     }
 
     private record SessionIdentity(long id, long version, int shard, String generation) {}
