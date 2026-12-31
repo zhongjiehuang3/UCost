@@ -31,3 +31,7 @@ See the [identifier reuse policy](docs/identifier-reuse.md) for the current safe
 ## Product code reuse and retained details
 
 See [safe product associations](ucost-web/docs/product-links.md) before importing old workspaces or rolling back this release. Product codes remain editable; stable references prevent deleted products' detail rows from attaching to a different product with the same code. Export unsaved data before refreshing an older tab.
+
+## Release and recovery
+
+Use `ucost.war` with Maven set to `current`. Record the Git commit, UTC time and package digest. Back up costing data and import templates separately by date, outside the serving hosts. Product codes and transaction identifiers remain unchanged.
