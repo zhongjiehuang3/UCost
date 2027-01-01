@@ -865,11 +865,12 @@ public final class ApiServlet extends HttpServlet {
             reply(res, 401, message("请先登录"));
             return;
         }
-        JsonNode rev = d.get("revision"), payload = d.get("data");
-        if (rev == null
-                || !rev.isIntegralNumber()
-                || !rev.canConvertToLong()
-                || rev.asLong() < 0
+        JsonNode revision = d.get("revision");
+        JsonNode payload = d.get("data");
+        if (revision == null
+                || !revision.isIntegralNumber()
+                || !revision.canConvertToLong()
+                || revision.asLong() < 0
                 || payload == null
                 || !payload.isObject()
                 || !payload.path("meta").isObject()) {
@@ -882,14 +883,16 @@ public final class ApiServlet extends HttpServlet {
             return;
         }
         ReplicatedTransaction.operation(operationId);
-        for (String key : new String[] {"products", "materials", "labor", "extras", "pools"})
+        for (String key : new String[] {"products", "materials", "labor", "extras", "pools"}) {
             if (!payload.path(key).isArray()) {
                 reply(res, 400, message("数据格式无效"));
                 return;
             }
-        String json = JSON.writeValueAsString(payload);
-        long expected = rev.asLong();
-        int count;
+        }
+
+        String snapshotJson = JSON.writeValueAsString(payload);
+        long expectedRevision = revision.asLong();
+        int rowsWritten;
         ProductLinks.Check productLinks = ProductLinks.check(payload);
         String requestHash =
                 HexFormat.of()
@@ -897,12 +900,12 @@ public final class ApiServlet extends HttpServlet {
                                 MessageDigest.getInstance("SHA-256")
                                         .digest(
                                                 ("snapshot.save\n"
-                                                                + expected
+                                                                + expectedRevision
                                                                 + "\n"
                                                                 + JSON.writeValueAsString(
                                                                         canonical(payload)))
                                                         .getBytes(StandardCharsets.UTF_8)));
-        if (expected == Long.MAX_VALUE) {
+        if (expectedRevision == Long.MAX_VALUE) {
             reply(res, 409, message("云端版本已到达上限"));
             return;
         }
@@ -913,44 +916,47 @@ public final class ApiServlet extends HttpServlet {
                 reply(res, 401, message("登录身份已改变，请重新登录"));
                 return;
             }
-            try (Connection c = db()) {
-                c.setAutoCommit(false);
+            try (Connection connection = db()) {
+                connection.setAutoCommit(false);
                 try {
-                    if (!validIdentity(c, user, true)) {
-                        c.rollback();
+                    if (!validIdentity(connection, user, true)) {
+                        connection.rollback();
                         invalidateMatching(session, user);
                         reply(res, 401, message("登录已失效，请重新登录"));
                         return;
                     }
-                    try (PreparedStatement p =
-                            c.prepareStatement(
-                                    "SELECT request_hash,result_json FROM ucost_operations WHERE user_id=? AND user_shard=? AND user_generation=? AND operation_id=?")) {
-                        p.setLong(1, user.id());
-                        p.setInt(2, user.shard());
-                        p.setString(3, user.generation());
-                        p.setString(4, operationId);
-                        try (ResultSet r = p.executeQuery()) {
-                            if (r.next()) {
-                                if (!requestHash.equals(r.getString(1))) {
-                                    c.rollback();
+
+                    // A committed receipt takes precedence over the current product link rules.
+                    try (PreparedStatement lookup =
+                            connection.prepareStatement(
+                                    "SELECT request_hash,result_json"
+                                            + " FROM ucost_operations"
+                                            + " WHERE user_id=? AND user_shard=?"
+                                            + " AND user_generation=? AND operation_id=?")) {
+                        lookup.setLong(1, user.id());
+                        lookup.setInt(2, user.shard());
+                        lookup.setString(3, user.generation());
+                        lookup.setString(4, operationId);
+                        try (ResultSet receipt = lookup.executeQuery()) {
+                            if (receipt.next()) {
+                                if (!requestHash.equals(receipt.getString(1))) {
+                                    connection.rollback();
                                     reply(res, 409, message("同一保存操作编号不能用于不同内容"));
                                     return;
                                 }
-                                JsonNode result = JSON.readTree(r.getString(2));
+                                JsonNode result = JSON.readTree(receipt.getString(2));
                                 requireClusterReady();
-                                c.commit();
+                                connection.commit();
                                 requireClusterReady();
                                 reply(res, 200, result);
                                 return;
                             }
                         }
                     }
-                    // Reconcile an already committed original operation before applying a new
-                    // protocol gate.
-                    // An old tab may query/replay that exact result, but cannot create another
-                    // legacy snapshot.
+
+                    // An old tab can replay the exact result but cannot create a legacy snapshot.
                     if (productLinks != ProductLinks.Check.VALID) {
-                        c.rollback();
+                        connection.rollback();
                         boolean upgrade = productLinks == ProductLinks.Check.UPGRADE_REQUIRED;
                         ObjectNode refusal =
                                 message(
@@ -967,54 +973,64 @@ public final class ApiServlet extends HttpServlet {
                         reply(res, upgrade ? 409 : 400, refusal);
                         return;
                     }
-                    if (expected == 0) {
-                        try (PreparedStatement p =
-                                c.prepareStatement(
-                                        "INSERT INTO snapshots(user_id,user_shard,user_generation,revision,payload) VALUES(?,?,?,1,?)")) {
-                            p.setLong(1, user.id());
-                            p.setInt(2, user.shard());
-                            p.setString(3, user.generation());
-                            p.setString(4, json);
-                            count = p.executeUpdate();
+
+                    // Revision zero creates a snapshot. Later writes must match the stored revision.
+                    if (expectedRevision == 0) {
+                        try (PreparedStatement insert =
+                                connection.prepareStatement(
+                                        "INSERT INTO snapshots(user_id,user_shard,user_generation,revision,payload)"
+                                                + " VALUES(?,?,?,1,?)")) {
+                            insert.setLong(1, user.id());
+                            insert.setInt(2, user.shard());
+                            insert.setString(3, user.generation());
+                            insert.setString(4, snapshotJson);
+                            rowsWritten = insert.executeUpdate();
                         } catch (SQLIntegrityConstraintViolationException e) {
-                            count = 0;
+                            rowsWritten = 0;
                         }
                     } else {
-                        try (PreparedStatement p =
-                                c.prepareStatement(
-                                        "UPDATE snapshots SET payload=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP(6) WHERE user_id=? AND user_shard=? AND user_generation=? AND revision=?")) {
-                            p.setString(1, json);
-                            p.setLong(2, user.id());
-                            p.setInt(3, user.shard());
-                            p.setString(4, user.generation());
-                            p.setLong(5, expected);
-                            count = p.executeUpdate();
+                        try (PreparedStatement update =
+                                connection.prepareStatement(
+                                        "UPDATE snapshots"
+                                                + " SET payload=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP(6)"
+                                                + " WHERE user_id=? AND user_shard=?"
+                                                + " AND user_generation=? AND revision=?")) {
+                            update.setString(1, snapshotJson);
+                            update.setLong(2, user.id());
+                            update.setInt(3, user.shard());
+                            update.setString(4, user.generation());
+                            update.setLong(5, expectedRevision);
+                            rowsWritten = update.executeUpdate();
                         }
                     }
-                    if (count == 0) c.rollback();
-                    else {
+
+                    if (rowsWritten == 0) {
+                        connection.rollback();
+                    } else {
+                        // Commit the receipt and the new revision together.
                         ObjectNode result = message("已保存到云端");
-                        result.put("revision", expected + 1);
+                        result.put("revision", expectedRevision + 1);
                         result.put("operationId", operationId);
-                        try (PreparedStatement p =
-                                c.prepareStatement(
-                                        "INSERT INTO ucost_operations(user_id,user_shard,user_generation,operation_id,request_hash,result_json) VALUES(?,?,?,?,?,?)")) {
-                            p.setLong(1, user.id());
-                            p.setInt(2, user.shard());
-                            p.setString(3, user.generation());
-                            p.setString(4, operationId);
-                            p.setString(5, requestHash);
-                            p.setString(6, JSON.writeValueAsString(result));
-                            p.executeUpdate();
+                        try (PreparedStatement saveReceipt =
+                                connection.prepareStatement(
+                                        "INSERT INTO ucost_operations(user_id,user_shard,user_generation,operation_id,request_hash,result_json)"
+                                                + " VALUES(?,?,?,?,?,?)")) {
+                            saveReceipt.setLong(1, user.id());
+                            saveReceipt.setInt(2, user.shard());
+                            saveReceipt.setString(3, user.generation());
+                            saveReceipt.setString(4, operationId);
+                            saveReceipt.setString(5, requestHash);
+                            saveReceipt.setString(6, JSON.writeValueAsString(result));
+                            saveReceipt.executeUpdate();
                         }
                         requireClusterReady();
-                        c.commit();
+                        connection.commit();
                         requireClusterReady();
                         reply(res, 200, result);
                         return;
                     }
                 } catch (Exception failure) {
-                    ProvenRollback.rollback(c, failure);
+                    ProvenRollback.rollback(connection, failure);
                     throw failure;
                 }
             } catch (ProvenRollback failure) {
@@ -1027,7 +1043,7 @@ public final class ApiServlet extends HttpServlet {
             }
             break;
         }
-        if (count == 0) {
+        if (rowsWritten == 0) {
             reply(
                     res,
                     409,

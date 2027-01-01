@@ -1,11 +1,30 @@
-# UCost user-ID reuse
+# UCost user ID reuse
 
 [English](user-id-reuse.md) · [简体中文](user-id-reuse.zh-CN.md)
 
-The optional single-database allocator is disabled unless the protected runtime configuration explicitly sets `db.userIdReuse.enabled=true`. The setting is rejected for other deployment modes. It does not add an account-delete API, renumber current rows, reset MySQL AUTO_INCREMENT, change user-entered product/batch identifiers, or recycle operation UUIDs.
+User ID reuse is off by default. [`ServerConfiguration`](../backend/src/com/ucost/ServerConfiguration.java) accepts `db.userIdReuse.enabled=true` only in the protected configuration for a reviewed single-database deployment.
 
-A production registration reaches `ReplicatedTransaction` first and updates the common atomic guard in the same transaction. With reuse enabled, the allocator requires that exact active, single-database guard on the current thread. It verifies the visible users foreign-key metadata and a single-column unique generation index, then scans the union of occupied positive IDs from `users`, `snapshots` and `ucost_operations`; the smallest unused positive Java-long value is inserted explicitly. Current child references are never ignored even if a previous administrator created an orphan by disabling foreign-key checks. The new account receives its own UUID generation. Existing optimistic revision, identity checks, operation UUIDs and retained authentication receipts remain in place.
+Reuse applies only to vacant numeric user IDs. Existing rows keep their IDs. The allocator leaves MySQL `AUTO_INCREMENT`, product and batch codes, and operation UUIDs unchanged. UCost provides no account deletion API.
 
-The application's metadata view can hide foreign keys in schemas outside its privileges. Before enabling or deploying this mode, an administrator must independently audit **all** schemas and confirm that every actual FK into `ucost_app.users(id)` matches the two reviewed `ucost_app.snapshots(user_id)` and `ucost_app.ucost_operations(user_id)` restrictive references. Confirm the unique generation index, account privileges, schema migration control, absence of non-application writers that bypass the guard and the protected backup/restoration status. Repeat that check after any relevant DDL. If any premise is unverified or metadata differs, keep reuse disabled.
+## How registration assigns an ID
 
-Unit tests exercise synthetic SQL, guard ownership, candidate gaps and child references, concurrent connections, rollback and uncertain-commit replay, generation-based stale session/login rejection, retained historic receipts and metadata refusal. They use H2 and synthetic JDBC metadata; they do **not** establish behavior on the production MySQL server or prove cross-JVM operation. Run separately authorized isolated MySQL 26.10/JDBC integration and independent-JVM concurrency/ABA tests before production enablement. Preserve unknown outcomes and the original operation ID throughout.
+1. [`ReplicatedTransaction`](../backend/src/com/ucost/ReplicatedTransaction.java) updates the shared guard in the registration transaction. The current thread must hold that single-database guard on the same connection.
+2. [`UserIdAllocator`](../backend/src/com/ucost/UserIdAllocator.java) checks the visible foreign keys referencing `users` and the single-column unique index on `generation`.
+3. The allocator finds the smallest positive Java `long` absent from `users.id`, `snapshots.user_id` and `ucost_operations.user_id`. An orphaned reference still reserves the ID, even if foreign-key checks were disabled when the row was written.
+4. [`AtomicAccountService`](../backend/src/com/ucost/AtomicAccountService.java) inserts the ID explicitly with a fresh UUID in `generation`. Existing identity and revision checks, operation UUIDs and authentication receipts remain in effect.
+
+## Checks before enabling reuse
+
+The application can see only the metadata its database account is allowed to read. Before enabling or deploying reuse, an administrator must audit **all schemas** independently. Repeat the audit after any relevant DDL change.
+
+- Confirm that the only foreign keys referencing `ucost_app.users(id)` are the restrictive references from `ucost_app.snapshots(user_id)` and `ucost_app.ucost_operations(user_id)`.
+- Verify the unique index on `generation`, account privileges and controls over schema migrations.
+- Confirm that no external writer bypasses the transaction guard. Verify that backups and restores are protected.
+
+Keep reuse disabled if any check is incomplete or the metadata differs.
+
+## Verification scope
+
+The [integration tests](../backend/test/com/ucost/UserIdReuseIntegrationTest.java), [allocator tests](../backend/test/com/ucost/UserIdAllocatorTest.java) and [metadata tests](../backend/test/com/ucost/UserIdMetadataSafetyTest.java) use H2, synthetic SQL and simulated JDBC metadata. They cover guard ownership, gaps in IDs, child references, concurrent connections, rollback, replay after uncertain commits, stale sessions and login attempts, retained receipts and rejection of unexpected metadata.
+
+These tests cannot establish production MySQL behaviour or coordination across JVMs. Before production enablement, run separately authorised, isolated MySQL integration tests with Connector/J 26.10 and independent-JVM concurrency tests. Include the case where a numeric ID is reused while an older session still refers to its previous generation (ABA). Preserve the original operation ID when the outcome is unknown and use it to check the result.
